@@ -511,6 +511,10 @@ function classTotal(){var t=0;for(var k in S.stamps)t+=S.stamps[k];return t}
 function checkGoal(){if(!S.goal.hit&&classTotal()>=S.goal.target)S.goal.hit={fresh:true}}
 function mineN(){return S.obs.reduce(function(s,o){return s+o.ids.length},0)}
 function fahdObs(){return S.obs.filter(function(o){return o.ids.indexOf(0)>=0})}
+/* العدد والمعدود: ٠ نفي، ١ مفرد، ٢ مثنى، ٣–١٠ جمع، ١١–٩٩ مفرد منصوب، ثم المئات مفرد */
+function num(n,f){var m=n%100;if(n===0)return f.z;if(n===1)return f.one;if(n===2)return f.d;if(m>=3&&m<=10)return ar(n)+" "+f.p;if(m>=11)return ar(n)+" "+f.a;return ar(n)+" "+f.s}
+var N_STAMP={z:"بلا أختام",one:"ختم واحد",d:"ختمان",p:"أختام",a:"ختمًا",s:"ختم"},N_PRAC={z:"بلا ممارسات",one:"ممارسة واحدة",d:"ممارستان",p:"ممارسات",a:"ممارسة",s:"ممارسة"},
+ N_STU={z:"لا أحد",one:"طالب",d:"طالبين",p:"طلاب",a:"طالبًا",s:"طالب"},N_OBS={z:"لا رصدات",one:"رصدة واحدة",d:"رصدتان",p:"رصدات",a:"رصدة",s:"رصدة"},N_BOARD={z:"بلا لوحات",one:"لوحة موقع واحدة",d:"لوحتا موقع",p:"لوحات مواقع",a:"لوحة موقع",s:"لوحة موقع"};
 function go(v,pre){S.view=v;S.act=null;try{localStorage.setItem("nughair-view",v)}catch(e){}try{if((location.hash||"").slice(1)!==v&&!/selftest|fxtest/.test(location.search))location.hash=v}catch(e){}if(pre)pre();draw();window.scrollTo(0,0)}
 
 /* ============ محرك الحركات ============ */
@@ -650,7 +654,7 @@ var TOK=[[/طالبًا أتمّ /g,"طالبة أتمّت "],[/طلاب رُص�
  [/جوال الطالب:/g,"جوال الطالبة:"],[/جوال المعلم/g,"جوال المعلمة"],[/المعلم والطالب/g,"المعلمة والطالبة"],[/رآها معلمك/g,"رأتها معلمتكِ"],[/يراها معلمك/g,"تراها معلمتكِ"],[/يرى معلمك/g,"ترى معلمتكِ"],[/معلمك/g,"معلمتكِ"],
  [/يرى معلّمه/g,"ترى معلّمتها"],[/معلّمه/g,"معلّمتها"],[/نُبّه معلمهم/g,"نُبّهت معلمتهن"],[/نبّه معلمهم/g,"نبّهي معلمتهن"],[/معلم الأول/g,"معلمة الأول"],[/— بنين/g,"— بنات"],
  [/مدير المدرسة/g,"مديرة المدرسة"],[/المرشد الطلابي/g,"المرشدة الطلابية"],[/منسّق البرنامج/g,"منسّقة البرنامج"],[/مشرف البرنامج/g,"مشرفة البرنامج"],[/٢٠ معلمًا/g,"٢٠ معلمة"],
- [/طالبًا/g,"طالبة"],[/طالبين/g,"طالبتين"],[/([٠-٩]) طلاب/g,"$1 طالبات"],[/لـطالب(?![ةا])/g,"لـطالبة"],
+ [/طالبًا/g,"طالبة"],[/طالبين/g,"طالبتين"],[/([٠-٩]) طلاب/g,"$1 طالبات"],[/لـطالب(?![ةاتي\u064B])/g,"لـطالبة"],
  [/أكملتَ مهمتك/g,"أكملتِ مهمتكِ"],[/أتممتَ مسار/g,"أتممتِ مسار"],[/أتممتَ المسار/g,"أتممتِ المسار"],[/بلغ فصلك هدفه/g,"بلغ فصلكِ هدفه"],[/يراها أهلك/g,"يراها أهلكِ"],[/رآها أهلك/g,"رآها أهلكِ"],
  [/رأيتُه يفعلها/g,"رأيتُها تفعلها"],[/أُشيد بابني/g,"أُشيد بابنتي"],[/يصل حين/g,"يصل حين"],[/منك ممارسة/g,"منكِ ممارسة"],[/بندر باسل وطلال بدر ينتظران/g,"نورة باسل وشهد بدر تنتظران"],
  [/بندر باسل/g,"نورة باسل"],[/طلال بدر/g,"شهد بدر"],[/نايف عمر/g,"هيا عمر"],[/عمر نواف/g,"ريم نواف"],[/سعد هيثم/g,"سارة هيثم"],[/أحمد تركي/g,"جود تركي"],[/عبدالله حسام/g,"دانة حسام"],
@@ -730,7 +734,7 @@ function teacherPhone(){
   var row1=el('<div class="chips"></div>');pls.forEach(function(pl){var c=el('<button class="chip" aria-pressed="'+(S.place===pl.k)+'">'+pl.n+'</button>');c.onclick=function(){S.place=pl.k;draw()};row1.appendChild(c)});
   var all=el('<button class="chip all">'+(selN===12?"إلغاء الكل":"الكل")+'</button>');all.onclick=function(){if(selN===12)S.sel={};else NAMES.forEach(function(n,i){S.sel[i]=1});draw()};row1.appendChild(all);tb.appendChild(row1);
   var tg=el('<div class="grid"></div>');NAMES.forEach(function(n,i){var lit=i===0?S.lit:[1,1,0,1,2,1,0,1,1,2,1,0][i];
-   var b=el('<div class="stu" role="button" tabindex="0" data-i="'+i+'" aria-pressed="'+!!S.sel[i]+'">'+(i===0?'<span class="me">فهد</span>':'')+'<span class="i">'+(S.sel[i]?ICON.check:esc(n[0]))+'</span>'+esc(n)+'<small>'+ar(S.stamps[i])+' أختام</small><button class="litp" data-lit="'+i+'">'+LITN[lit]+'</button>'+(S.dev[i]?'<span class="dn">ملاحظات: '+ar(S.dev[i])+'</span>':'')+'</div>');
+   var b=el('<div class="stu" role="button" tabindex="0" data-i="'+i+'" aria-pressed="'+!!S.sel[i]+'">'+(i===0?'<span class="me">فهد</span>':'')+'<span class="i">'+(S.sel[i]?ICON.check:esc(n[0]))+'</span>'+esc(n)+'<small>'+num(S.stamps[i],N_STAMP)+'</small><button class="litp" data-lit="'+i+'">'+LITN[lit]+'</button>'+(S.dev[i]?'<span class="dn">ملاحظات: '+ar(S.dev[i])+'</span>':'')+'</div>');
    b.onclick=function(e){if(e.target.closest(".litp")){if(i===0){S.lit=(S.lit+1)%3;draw()}return}var was=Object.keys(S.sel).length;if(S.sel[i])delete S.sel[i];else S.sel[i]=1;
     fx(function(){anim(document.querySelector('.stu[data-i="'+i+'"]'),[{transform:"scale(1)"},{transform:"scale(.9)"},{transform:"scale(1.07)"},{transform:"scale(1)"}],{duration:300,easing:"ease-out"});if(!was&&Object.keys(S.sel).length){var rw=document.querySelector(".pbar .row");if(rw)rw.classList.add("wake")}});draw()};tg.appendChild(b)});tb.appendChild(tg);
   pbar.appendChild(el('<div class="meta"><span>محدَّد: '+ar(selN)+(S.queue.length?' · في الطابور: '+ar(S.queue.length):'')+'</span><button class="link" id="devbtn">ملاحظة نمائية</button></div>'));
@@ -746,7 +750,7 @@ function teacherPhone(){
 function applyObs(pr,ids,place){S.obs.push({pr:pr,ids:ids,place:place});ids.forEach(function(i){S.stamps[i]++});S.placeCount[place]+=ids.length;var ix=IND_OF[pr.code.slice(-3)];if(ix)S.indc[ix-1]+=ids.length;checkGoal();
  if(ids.indexOf(0)<0)return null;S.gems++;var cel={ts:pr.ts,ph:pr.ph[S.lit],quest:false,fresh:true};
  if(pr.code===QUEST_CODE&&S.questOpen&&!S.questDone){S.questDone=true;S.done[4]=1;S.station=5;cel.quest=true;S.stickers.push(4)}return cel}
-function observe(pr,rect){var ids=Object.keys(S.sel).map(Number);if(!ids.length)return;var n=ids.length,cnt=n>2?ar(n)+" طلاب":n===2?"طالبين":"طالب";S.sel={};
+function observe(pr,rect){var ids=Object.keys(S.sel).map(Number);if(!ids.length)return;var n=ids.length,cnt=num(n,N_STU);S.sel={};
  clearTimeout(S.undoT);S.undoT=setTimeout(function(){S.toast=null;draw()},9000);
  if(S.offline){S.queue.push({pr:pr,ids:ids,place:S.place});S.toast={msg:"حُفظت «"+pr.t+"» لـ"+cnt,sub:"في الطابور حتى يعود الاتصال",at:Date.now()};draw();return}
  var cel=applyObs(pr,ids,S.place);S.toast={msg:"رُصدت «"+pr.t+"» لـ"+cnt,sub:"وصل التعزيز إلى أجهزتهم الآن",at:Date.now(),undo:1};
@@ -756,7 +760,7 @@ function observe(pr,rect){var ids=Object.keys(S.sel).map(Number);if(!ids.length)
  if(cel&&!NOFX&&S.view==="live"){S.sTab="home";draw();fly(rect,document.querySelector('[data-dev="student"] .phone'),function(){S.celebrate=cel;draw()})}
  else{S.celebrate=cel;draw()}}
 function flush(){var cel=null,n=0;S.queue.forEach(function(q){var c=applyObs(q.pr,q.ids,q.place);if(c)cel=c;n+=q.ids.length});if(!S.queue.length)return;S.queue=[];S.celebrate=cel;
- S.toast={msg:"عاد الاتصال",sub:"أُرسلت "+ar(n)+" رصدات من الطابور",at:Date.now()};clearTimeout(S.undoT);S.undoT=setTimeout(function(){S.toast=null;draw()},6000)}
+ S.toast={msg:"عاد الاتصال",sub:"أُرسلت "+num(n,N_OBS)+" من الطابور",at:Date.now()};clearTimeout(S.undoT);S.undoT=setTimeout(function(){S.toast=null;draw()},6000)}
 function undo(){var r=S.obs.pop();if(!r)return;r.ids.forEach(function(i){S.stamps[i]--});S.placeCount[r.place]-=r.ids.length;if(r.ids.indexOf(0)>=0)S.gems--;S.toast=null;S.celebrate=null;clearTimeout(S.undoT);draw()}
 
 /* ============ هدف الفصل وخريطة المؤشرات ============ */
@@ -901,11 +905,11 @@ function setupDesk(){var st=S.setup,steps=["الاستيراد من نور","ق�
   else if(st.importing){im.appendChild(el('<div><div class="lab">يقرأ الملف ويطابق الأعمدة</div><div class="trk" style="height:14px;margin-top:6px"><span class="bar-fill" style="display:block;width:100%;animation-duration:1.3s"></span></div></div>'))}
   else{var ib=el('<button class="btn">استورد الملف</button>');ib.onclick=function(){if(NOFX){st.imported=true;draw();return}st.importing=true;draw();setTimeout(function(){st.importing=false;st.imported=true;draw()},1400)};im.appendChild(ib)}}
  else if(st.step===1){
-  B.appendChild(el('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div class="card sun"><div class="lab">قيمة هذا الشهر</div><div style="font:800 40px/1.2 var(--display)">الأمانة</div><div style="font-weight:700">×١٫٥ على ممارساتها</div></div><div class="card navy"><div class="lab">ما يأتي جاهزًا مع القيمة</div><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:4px">'+[[40,"ممارسة"],[8,"مؤشرات"],[21,"نشاطًا"],[2,"رحلتان"],[45,"عبارة"]].map(function(x){return '<div><div class="kpi" style="font-size:30px">'+ar(x[0])+'</div><div class="lab">'+x[1]+'</div></div>'}).join("")+'</div></div></div>'));
+  B.appendChild(el('<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px"><div class="card sun"><div class="lab">قيمة هذا الشهر</div><div style="font:800 40px/1.2 var(--display)">الأمانة</div><div style="font-weight:700">×١٫٥ على ممارساتها</div></div><div class="card navy"><div class="lab">ما يأتي جاهزًا مع القيمة</div><div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:4px">'+[[40,"الممارسات"],[8,"المؤشرات"],[21,"الأنشطة"],[2,"الرحلات"],[45,"عبارات التعزيز"]].map(function(x){return '<div><div class="kpi" style="font-size:30px">'+ar(x[0])+'</div><div class="lab">'+x[1]+'</div></div>'}).join("")+'</div></div></div>'));
   B.appendChild(el('<div class="card"><div class="lab">مؤشرات الأمانة الثمانية</div><div class="inds">'+INDS.map(function(t,i){return '<span class="rise" style="animation-delay:'+(i*0.05)+'s"><b>'+ar(i+1)+'</b>'+t+'</span>'}).join("")+'</div></div>'));
   B.appendChild(el('<div class="card"><div class="lab">قيم الفصل الدراسي</div><div class="chips" style="margin-top:6px"><span class="chip" aria-pressed="true">الأمانة · نوفمبر</span><span class="chip">التعاون · ديسمبر</span><span class="chip">النظافة الشخصية · يناير</span><span class="chip">المحافظة على الصلاة · فبراير</span></div></div>'));B.appendChild(next())}
  else if(st.step===2){
-  var pc=el('<div class="card"><div class="lab">فعّل الأماكن التي يُرصد فيها</div><div class="ptog" id="ptog"></div></div>');ALLPLACES.forEach(function(p){var on=S.places[p.k],b=el('<button class="'+(on?'on':'')+(p.dark?' dark':'')+'" style="--pc:'+p.c+'"><span class="sw"><i></i></span>'+p.n+'<small>'+ar(PR[p.k].length)+' ممارسات</small></button>');
+  var pc=el('<div class="card"><div class="lab">فعّل الأماكن التي يُرصد فيها</div><div class="ptog" id="ptog"></div></div>');ALLPLACES.forEach(function(p){var on=S.places[p.k],b=el('<button class="'+(on?'on':'')+(p.dark?' dark':'')+'" style="--pc:'+p.c+'"><span class="sw"><i></i></span>'+p.n+'<small>'+num(PR[p.k].length,N_PRAC)+'</small></button>');
    b.onclick=function(){if(on&&places().length<=2)return;S.places[p.k]=on?0:1;draw()};pc.querySelector("#ptog").appendChild(b)});B.appendChild(pc);
   var pv=el('<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start"><div class="card" style="flex:1 1 240px"><div class="lab">«مكاني» في جوال الطالب</div><div class="tiles" style="margin-top:8px" id="pv1"></div></div><div class="card" style="flex:1 1 240px"><div class="lab">أماكن الرصد في جوال المعلم</div><div class="chips" style="margin-top:8px" id="pv2"></div></div></div>');
   places().forEach(function(t){pv.querySelector("#pv1").appendChild(el('<div class="tile pop-in'+(t.dark?' dark':'')+'" style="background:'+t.c+'">'+t.n+'</div>'));pv.querySelector("#pv2").appendChild(el('<span class="chip">'+t.n+'</span>'))});B.appendChild(pv);B.appendChild(next())}
@@ -914,7 +918,7 @@ function setupDesk(){var st=S.setup,steps=["الاستيراد من نور","ق�
   [["فهد أحمد","٤٨٢٩١٥"],["عمر نواف","٧٣٠١٦٤"],["سعد هيثم","٢٥٩٨٠٣"],["بندر باسل","٦١٤٠٧٢"],["أحمد تركي","٩٠٣٥٥٨"],["عبدالله حسام","١٧٦٢٤٩"]].forEach(function(x,i){pr.querySelector("#c6").appendChild(el('<div class="idc rise" style="animation-delay:'+(i*0.06)+'s"><span class="qr">'+ICON.qr+'</span><div><b>'+x[0]+'</b><small>الأول / أ · مدارس النخبة</small><span class="code sm">'+x[1].split("").map(function(c){return '<span class="on">'+c+'</span>'}).join("")+'</span></div></div>'))});
   pr.querySelector("#c6").appendChild(el('<div class="idc poster rise" style="animation-delay:.4s"><span class="qr">'+ICON.qr+'</span><div><b>الفناء</b><small>لوحة موقع · يمسحها المعلم فتفتح ممارسات الفناء</small></div></div>'));
   pr.querySelector("#prt").onclick=function(){st.printed=true;draw()};B.appendChild(pr);
-  if(st.printed)B.appendChild(el('<div class="paper" style="max-width:560px"><div style="font:800 20px var(--display);color:var(--primary)">أُرسل إلى الطابعة</div><div>'+ar(450)+' بطاقة دخول · '+ar(places().length)+' لوحات مواقع</div><div class="note">المدرسة جاهزة. يبدأ الطلاب من الغد.</div></div>'))}
+  if(st.printed)B.appendChild(el('<div class="paper" style="max-width:560px"><div style="font:800 20px var(--display);color:var(--primary)">أُرسل إلى الطابعة</div><div>'+ar(450)+' بطاقة دخول · '+num(places().length,N_BOARD)+'</div><div class="note">المدرسة جاهزة. يبدأ الطلاب من الغد.</div></div>'))}
  return d}
 
 /* ============ المرشد ============ */
